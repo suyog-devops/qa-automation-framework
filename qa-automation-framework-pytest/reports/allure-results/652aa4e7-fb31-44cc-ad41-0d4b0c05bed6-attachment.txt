@@ -1,0 +1,2 @@
+[32mINFO    [0m clients.api_client.rest_client:rest_client.py:26 POST https://jsonplaceholder.typicode.com/posts
+[32mINFO    [0m clients.api_client.rest_client:rest_client.py:32 POST https://jsonplaceholder.typicode.com/posts -> 201

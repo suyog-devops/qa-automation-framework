@@ -1,0 +1,9 @@
+pytest==8.3.4
+requests==2.32.3
+python-dotenv==1.0.1
+pyyaml==6.0.2
+pydantic==2.10.4
+tenacity==9.0.0
+pytest-xdist==3.6.1
+pytest-html==4.1.1
+langfuse==5.2.0

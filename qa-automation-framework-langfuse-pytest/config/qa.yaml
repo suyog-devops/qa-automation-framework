@@ -1,0 +1,5 @@
+# config/qa.yaml
+env: qa
+langfuse_url: "https://cloud.langfuse.com"
+
+

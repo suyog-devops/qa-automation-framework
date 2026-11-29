@@ -1,0 +1,1 @@
+[32mINFO    [0m clients.api_client.rest_client:rest_client.py:18 GET http://this-host-does-not-exist.invalid/posts/1 params=None

@@ -1,0 +1,6 @@
+pytest>=8.0
+requests>=2.32
+PyYAML>=6.0
+jsonschema>=4.0
+pytest-html>=4.0
+allure-pytest>=2.13

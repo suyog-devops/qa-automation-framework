@@ -1,0 +1,3 @@
+# config/staging.yaml
+env: staging
+langfuse_url: "https://cloud.langfuse.com"

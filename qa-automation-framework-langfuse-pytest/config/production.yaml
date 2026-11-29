@@ -1,0 +1,3 @@
+# config/production.yaml
+env: production
+langfuse_url: "https://api.langfuse.com"

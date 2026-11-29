@@ -1,0 +1,12 @@
+{
+  "method": "POST",
+  "url": "https://jsonplaceholder.typicode.com/posts",
+  "params": null,
+  "request_body": {
+    "userId": 1,
+    "title": "QA automation test post",
+    "body": "Created by the API automation framework."
+  },
+  "status_code": 201,
+  "response_body": "{\n  \"userId\": 1,\n  \"title\": \"QA automation test post\",\n  \"body\": \"Created by the API automation framework.\",\n  \"id\": 101\n}"
+}

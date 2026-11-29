@@ -1,0 +1,2 @@
+[32mINFO    [0m clients.api_client.rest_client:rest_client.py:18 GET http://this-host-does-not-exist.invalid/posts/1 params=None
+[1m[31mERROR   [0m clients.api_client.rest_client:rest_client.py:27 GET http://this-host-does-not-exist.invalid/posts/1 -> HTTPConnectionPool(host='this-host-does-not-exist.invalid', port=80): Max retries exceeded with url: /posts/1 (Caused by NameResolutionError("HTTPConnection(host='this-host-does-not-exist.invalid', port=80): Failed to resolve 'this-host-does-not-exist.invalid' ([Errno 11001] getaddrinfo failed)"))
