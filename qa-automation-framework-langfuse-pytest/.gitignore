@@ -1,0 +1,29 @@
+# Environment variables and secrets
+.env
+.env.*
+*.pem
+*.key
+
+# Python virtual environments
+venv/
+.venv/
+env/
+ENV/
+
+# Python cache and compiled files
+__pycache__/
+*.py[cod]
+*$py.class
+
+# Pytest and test reports
+.pytest_cache/
+.coverage
+htmlcov/
+reports/
+allure-results/
+screenshots/
+*.log
+
+# VS Code and macOS system files
+.vscode/
+.DS_Store
