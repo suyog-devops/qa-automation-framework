@@ -20,6 +20,7 @@ on:
           options:
             - staging
             - dev
+            - production
           default: dev
           required: true
         test_suite:
