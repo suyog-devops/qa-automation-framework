@@ -1,0 +1,60 @@
+name: QA test run 
+
+on: 
+  pull_request:
+    branches: main 
+    paths:
+      - 'finledger-qa-capstone/**'
+  push:
+    branches: 
+      - main
+      - finledger-gh-action 
+    paths:
+      - 'finledger-qa-capstone/**'
+
+environment: 
+  NAME: qa-run
+  UVICORN_HOST: 127.0.0.1
+  UVICORN_PORT: 8000
+
+jobs: 
+  setup-environment: 
+    runs-on: ubuntu-latest 
+    steps: 
+      - name: checkout code 
+        uses: actions/checkout@v3
+      
+      - name: setup environment
+        uses: ./github/actions/setup-pytest-env
+        with:
+          python-version: '3.11'
+          requirements-file: 'finledger-qa-capstone/requirements.txt'
+      - name: start uvicorn server
+        shell: bash
+        working-directory: finledger-qa-capstone
+        run: |
+          nohup uvicorn app.main:app --host ${{ environment.UVICORN_HOST }} --port ${{ environment.UVICORN_PORT }} > uvicorn.log 2>&1 < /dev/null &
+          # Wait until the server is ready before moving to the next step
+          for i in {1..30}; do
+            if nc -z ${{ environment.UVICORN_HOST }} ${{ environment.UVICORN_PORT }}; then
+              echo "Uvicorn is ready!"
+              exit 0
+            fi
+            sleep 1
+          done
+          
+          echo "Uvicorn failed to start. Logs:"
+          cat uvicorn.log
+          exit 1
+          
+      - name: run tests
+        shell: bash
+        working-directory: finledger-qa-capstone
+        run: |
+          pytest -m smoke --html=smoke-report.html --self-contained-html
+
+      - name: upload test reports 
+        uses: actions/upload-artifact@v3
+        with: 
+          name: smoke-test-report
+          path: finledger-qa-capstone/smoke-report.html

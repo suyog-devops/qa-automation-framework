@@ -1,0 +1,28 @@
+name: setup environemnt for the gh run 
+description: This action sets up the environment for pytest execution in the GitHub workflow.
+
+inputs: 
+  python-version: 
+    description: python version to be used in the workflow
+    required: true
+  requirements-file:
+    description: path to the requirements file for the pytest execution
+    required: true
+    default: 'finledger-qa-capstone/requirements.txt'
+
+outputs: 
+
+runs: 
+  using: "composite"
+  steps: 
+    - name: checkout code 
+      uses: actions/checkout@v3
+    - name: setup python environment 
+      uses: actions/setup-python@v4
+      with: 
+        python-version: ${{ inputs.python-version }}
+    - name: install dependencies 
+      shell: bash
+      run: |
+        python -m pip install --upgrade pip
+        pip install -r ${{ inputs.requirements-file }}
