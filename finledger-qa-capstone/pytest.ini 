@@ -1,0 +1,5 @@
+[pytest]
+markers =
+    smoke: Quick critical path checks
+    api: Backend API and database integration tests
+    e2e: End-to-end Playwright browser tests
