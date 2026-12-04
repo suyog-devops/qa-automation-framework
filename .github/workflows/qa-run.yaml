@@ -11,6 +11,8 @@ on:
       - finledger-gh-action 
     paths:
       - 'finledger-qa-capstone/**'
+      - '.github/workflows/qa-run.yaml'
+      - '.github/actions/**'
 
 env: 
   NAME: qa-run
