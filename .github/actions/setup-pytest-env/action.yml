@@ -10,15 +10,14 @@ inputs:
     required: true
     default: 'finledger-qa-capstone/requirements.txt'
 
-outputs: 
 
 runs: 
   using: "composite"
   steps: 
     - name: checkout code 
-      uses: actions/checkout@v3
+      uses: actions/checkout@v5
     - name: setup python environment 
-      uses: actions/setup-python@v4
+      uses: actions/setup-python@v6
       with: 
         python-version: ${{ inputs.python-version }}
     - name: install dependencies 
