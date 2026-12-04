@@ -12,7 +12,7 @@ on:
     paths:
       - 'finledger-qa-capstone/**'
 
-environment: 
+env: 
   NAME: qa-run
   UVICORN_HOST: 127.0.0.1
   UVICORN_PORT: 8000
@@ -33,10 +33,10 @@ jobs:
         shell: bash
         working-directory: finledger-qa-capstone
         run: |
-          nohup uvicorn app.main:app --host ${{ environment.UVICORN_HOST }} --port ${{ environment.UVICORN_PORT }} > uvicorn.log 2>&1 < /dev/null &
+          nohup uvicorn app.main:app --host ${{ env.UVICORN_HOST }} --port ${{ env.UVICORN_PORT }} > uvicorn.log 2>&1 < /dev/null &
           # Wait until the server is ready before moving to the next step
           for i in {1..30}; do
-            if nc -z ${{ environment.UVICORN_HOST }} ${{ environment.UVICORN_PORT }}; then
+            if nc -z ${{ env.UVICORN_HOST }} ${{ env.UVICORN_PORT }}; then
               echo "Uvicorn is ready!"
               exit 0
             fi
