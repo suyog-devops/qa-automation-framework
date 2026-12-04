@@ -1,21 +1,13 @@
-name: QA test run 
+name: UAT Test Workflow
 
 on: 
-  pull_request:
-    branches: main 
-    paths:
-      - 'finledger-qa-capstone/**'
-  push:
-    branches: 
-      - main
-      - finledger-gh-action 
-    paths:
-      - 'finledger-qa-capstone/**'
-      - '.github/workflows/qa-run.yaml'
-      - '.github/actions/**'
+  workflow_run:
+    workflows: ["Smoke Test Workflow"]
+    types:
+      - completed
 
 env: 
-  NAME: qa-run
+  NAME: uat-run
   UVICORN_HOST: 127.0.0.1
   UVICORN_PORT: 8000
 
@@ -49,14 +41,14 @@ jobs:
           cat uvicorn.log
           exit 1
           
-      - name: run tests
+      - name: run smoke tests
         shell: bash
         working-directory: finledger-qa-capstone
         run: |
-          pytest -m smoke --html=smoke-report.html --self-contained-html
+          pytest -m uat --html=uat-report.html --self-contained-html
 
       - name: upload test reports 
         uses: actions/upload-artifact@v4
         with: 
-          name: smoke-test-report
-          path: finledger-qa-capstone/smoke-report.html
+          name: uat-test-report
+          path: finledger-qa-capstone/uat-report.html

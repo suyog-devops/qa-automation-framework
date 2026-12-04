@@ -1,0 +1,87 @@
+name: Smoke Test Workflow
+
+on: 
+  pull_request:
+    branches: main 
+    paths:
+      - 'finledger-qa-capstone/**'
+  push:
+    branches: 
+      - main
+      - finledger-gh-action 
+    paths:
+      - 'finledger-qa-capstone/**'
+      - '.github/workflows/qa-run.yaml'
+      - '.github/actions/**'
+  workflow_dispatch:
+    - inputs:
+        environment:
+          description: 'Environment to run the tests in'
+          options:
+            - staging
+            - dev
+          default: dev
+          required: true
+        test_suite:
+          description: 'Test suite to run'
+          options:
+            - smoke
+            - api
+            - e2e
+          default: smoke
+          required: true
+        browser:
+          description: 'Browser to run the tests in'
+          options:
+            - chromium
+            - firefox
+          default: chromium
+          required: true
+
+env: 
+  NAME: smoke-run
+  UVICORN_HOST: 127.0.0.1
+  UVICORN_PORT: 8000
+  
+
+jobs: 
+  setup-environment: 
+    runs-on: ubuntu-latest 
+    steps: 
+      - name: checkout code 
+        uses: actions/checkout@v5
+      
+      - name: setup environment
+        uses: ./.github/actions/setup-pytest-env
+        with:
+          python-version: '3.11'
+          requirements-file: 'finledger-qa-capstone/requirements.txt'
+      - name: start uvicorn server
+        shell: bash
+        working-directory: finledger-qa-capstone
+        run: |
+          nohup uvicorn app.main:app --host ${{ env.UVICORN_HOST }} --port ${{ env.UVICORN_PORT }} > uvicorn.log 2>&1 < /dev/null &
+          # Wait until the server is ready before moving to the next step
+          for i in {1..30}; do
+            if nc -z ${{ env.UVICORN_HOST }} ${{ env.UVICORN_PORT }}; then
+              echo "Uvicorn is ready!"
+              exit 0
+            fi
+            sleep 1
+          done
+          
+          echo "Uvicorn failed to start. Logs:"
+          cat uvicorn.log
+          exit 1
+          
+      - name: run tests - ${{ inputs.test_suite }} suite
+        shell: bash
+        working-directory: finledger-qa-capstone
+        run: |
+          pytest -m ${{ inputs.test_suite }} --html=${{ inputs.test_suite }}-report.html --self-contained-html
+
+      - name: upload test reports 
+        uses: actions/upload-artifact@v4
+        with: 
+          name: smoke-test-report
+          path: finledger-qa-capstone/${{ inputs.test_suite }}-report.html
