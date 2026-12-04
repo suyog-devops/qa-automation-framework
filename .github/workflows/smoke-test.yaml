@@ -11,7 +11,7 @@ on:
       - finledger-gh-action 
     paths:
       - 'finledger-qa-capstone/**'
-      - '.github/workflows/qa-run.yaml'
+      - '.github/workflows/**'
       - '.github/actions/**'
 
   workflow_dispatch:
