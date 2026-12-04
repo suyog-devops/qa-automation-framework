@@ -14,7 +14,7 @@ on:
       - '.github/workflows/qa-run.yaml'
       - '.github/actions/**'
   workflow_dispatch:
-    - inputs:
+      inputs:
         environment:
           description: 'Environment to run the tests in'
           options:
@@ -42,7 +42,7 @@ env:
   NAME: smoke-run
   UVICORN_HOST: 127.0.0.1
   UVICORN_PORT: 8000
-  
+
 
 jobs: 
   setup-environment: 
