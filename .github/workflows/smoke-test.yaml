@@ -13,31 +13,35 @@ on:
       - 'finledger-qa-capstone/**'
       - '.github/workflows/qa-run.yaml'
       - '.github/actions/**'
+
   workflow_dispatch:
-      inputs:
-        environment:
-          description: 'Environment to run the tests in'
-          options:
-            - staging
-            - dev
-            - production
-          default: dev
-          required: true
-        test_suite:
-          description: 'Test suite to run'
-          options:
-            - smoke
-            - api
-            - e2e
-          default: smoke
-          required: true
-        browser:
-          description: 'Browser to run the tests in'
-          options:
-            - chromium
-            - firefox
-          default: chromium
-          required: true
+    inputs:
+      environment:
+        description: 'Environment to run the tests in'
+        type: choice
+        options:
+          - staging
+          - dev
+          - production
+        default: dev
+        required: true
+      test_suite:
+        description: 'Test suite to run'
+        type: choice
+        options:
+          - smoke
+          - api
+          - e2e
+        default: smoke
+        required: true
+      browser:
+        description: 'Browser to run the tests in'
+        type: choice
+        options:
+          - chromium
+          - firefox
+        default: chromium
+        required: true
 
 env: 
   NAME: smoke-run
@@ -84,5 +88,5 @@ jobs:
       - name: upload test reports 
         uses: actions/upload-artifact@v4
         with: 
-          name: smoke-test-report
+          name: ${{ inputs.test_suite }}-test-report
           path: finledger-qa-capstone/${{ inputs.test_suite }}-report.html
