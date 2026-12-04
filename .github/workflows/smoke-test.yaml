@@ -47,7 +47,9 @@ env:
   NAME: smoke-run
   UVICORN_HOST: 127.0.0.1
   UVICORN_PORT: 8000
-
+  TEST_SUITE: ${{ inputs.test_suite || 'smoke' }}
+  BROWSER: ${{ inputs.browser || 'chromium' }}
+  ENVIRONMENT: ${{ inputs.environment || 'dev' }}
 
 jobs: 
   setup-environment: 
@@ -79,14 +81,14 @@ jobs:
           cat uvicorn.log
           exit 1
           
-      - name: run tests - ${{ inputs.test_suite }} suite
+      - name: run tests - ${{ env.TEST_SUITE }} suite
         shell: bash
         working-directory: finledger-qa-capstone
         run: |
-          pytest -m ${{ inputs.test_suite }} --html=${{ inputs.test_suite }}-report.html --self-contained-html
+          pytest -m ${{ env.TEST_SUITE }} --html=${{ env.TEST_SUITE }}-report.html --self-contained-html
 
       - name: upload test reports 
         uses: actions/upload-artifact@v4
         with: 
-          name: ${{ inputs.test_suite }}-test-report
-          path: finledger-qa-capstone/${{ inputs.test_suite }}-report.html
+          name: ${{ env.TEST_SUITE }}-test-report
+          path: finledger-qa-capstone/${{ env.TEST_SUITE }}-report.html
