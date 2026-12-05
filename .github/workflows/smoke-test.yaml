@@ -42,6 +42,13 @@ on:
           - firefox
         default: chromium
         required: true
+    
+  schedule:
+    - cron: '0 0 * * *' # Runs every day at midnight UTC
+
+concurrency: 
+  group: smoke-test-${{ github.ref }}
+  cancel-in-progress: true 
 
 env: 
   NAME: smoke-run
@@ -63,6 +70,8 @@ jobs:
         with:
           python-version: '3.11'
           requirements-file: 'finledger-qa-capstone/requirements.txt'
+          install-browsers: 'true'
+          browser: ${{ env.BROWSER }}
       - name: start uvicorn server
         shell: bash
         working-directory: finledger-qa-capstone
@@ -85,10 +94,60 @@ jobs:
         shell: bash
         working-directory: finledger-qa-capstone
         run: |
-          pytest -m ${{ env.TEST_SUITE }} --html=${{ env.TEST_SUITE }}-report.html --self-contained-html
+          pytest -m ${{ env.TEST_SUITE }} --browser ${{ env.BROWSER }}  --html=${{ env.TEST_SUITE }}-report.html --self-contained-html --junitxml=${{ env.TEST_SUITE }}-results.xml
 
       - name: upload test reports 
+        if: always()
         uses: actions/upload-artifact@v4
         with: 
           name: ${{ env.TEST_SUITE }}-test-report
           path: finledger-qa-capstone/${{ env.TEST_SUITE }}-report.html
+
+      - name: publish test results summary
+        if: always()
+        shell: bash
+        working-directory: finledger-qa-capstone
+        run: |
+          python3 - << 'EOF'
+          import os, xml.etree.ElementTree as ET
+
+          suite = os.environ["TEST_SUITE"]
+          xml_path = f"{suite}-results.xml"
+          summary_file = os.environ["GITHUB_STEP_SUMMARY"]
+
+          lines = [
+              f"## 🧪 Test Summary (`{suite}`)",
+              "",
+              "| Environment | Browser | Trigger |",
+              "| :--- | :--- | :--- |",
+              f"| `{os.environ['ENVIRONMENT']}` | `{os.environ['BROWSER']}` | `${{ github.event_name }}` |",
+              ""
+          ]
+
+          if os.path.exists(xml_path):
+              root = ET.parse(xml_path).getroot()
+              ts = root if root.tag == "testsuite" else root.find("testsuite")
+              total = int(ts.attrib.get("tests", 0))
+              failures = int(ts.attrib.get("failures", 0))
+              errors = int(ts.attrib.get("errors", 0))
+              skipped = int(ts.attrib.get("skipped", 0))
+              passed = total - failures - errors - skipped
+
+              lines += [
+                  "| Total | ✅ Passed | ❌ Failed | ⏭️ Skipped |",
+                  "| :---: | :---: | :---: | :---: |",
+                  f"| {total} | {passed} | {failures + errors} | {skipped} |",
+                  ""
+              ]
+          else:
+              lines.append("⚠️ *Pytest did not produce a results XML file (check setup or collection errors).*")
+
+          with open(summary_file, "a") as f:
+              f.write("\n".join(lines) + "\n")
+          EOF
+      # - name: notify-failure:
+      #     needs: setup-environment
+      #     if: failure()
+      #     runs-on: ubuntu-latest
+      #     steps:
+      #       - name: Send failure email
