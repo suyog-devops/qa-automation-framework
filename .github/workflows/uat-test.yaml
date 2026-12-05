@@ -1,0 +1,54 @@
+name: UAT Test Workflow
+
+on: 
+  workflow_run:
+    workflows: ["Smoke Test Workflow"]
+    types:
+      - completed
+
+env: 
+  NAME: uat-run
+  UVICORN_HOST: 127.0.0.1
+  UVICORN_PORT: 8000
+
+jobs: 
+  setup-environment: 
+    runs-on: ubuntu-latest 
+    steps: 
+      - name: checkout code 
+        uses: actions/checkout@v5
+      
+      - name: setup environment
+        uses: ./.github/actions/setup-pytest-env
+        with:
+          python-version: '3.11'
+          requirements-file: 'finledger-qa-capstone/requirements.txt'
+      - name: start uvicorn server
+        shell: bash
+        working-directory: finledger-qa-capstone
+        run: |
+          nohup uvicorn app.main:app --host ${{ env.UVICORN_HOST }} --port ${{ env.UVICORN_PORT }} > uvicorn.log 2>&1 < /dev/null &
+          # Wait until the server is ready before moving to the next step
+          for i in {1..30}; do
+            if nc -z ${{ env.UVICORN_HOST }} ${{ env.UVICORN_PORT }}; then
+              echo "Uvicorn is ready!"
+              exit 0
+            fi
+            sleep 1
+          done
+          
+          echo "Uvicorn failed to start. Logs:"
+          cat uvicorn.log
+          exit 1
+          
+      - name: run smoke tests
+        shell: bash
+        working-directory: finledger-qa-capstone
+        run: |
+          pytest -m uat --html=uat-report.html --self-contained-html
+
+      - name: upload test reports 
+        uses: actions/upload-artifact@v4
+        with: 
+          name: uat-test-report
+          path: finledger-qa-capstone/uat-report.html

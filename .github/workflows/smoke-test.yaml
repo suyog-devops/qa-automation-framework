@@ -1,0 +1,153 @@
+name: Smoke Test Workflow
+
+on: 
+  pull_request:
+    branches: main 
+    paths:
+      - 'finledger-qa-capstone/**'
+  push:
+    branches: 
+      - main
+      - finledger-gh-action 
+    paths:
+      - 'finledger-qa-capstone/**'
+      - '.github/workflows/**'
+      - '.github/actions/**'
+
+  workflow_dispatch:
+    inputs:
+      environment:
+        description: 'Environment to run the tests in'
+        type: choice
+        options:
+          - staging
+          - dev
+          - production
+        default: dev
+        required: true
+      test_suite:
+        description: 'Test suite to run'
+        type: choice
+        options:
+          - smoke
+          - api
+          - e2e
+        default: smoke
+        required: true
+      browser:
+        description: 'Browser to run the tests in'
+        type: choice
+        options:
+          - chromium
+          - firefox
+        default: chromium
+        required: true
+    
+  schedule:
+    - cron: '0 0 * * *' # Runs every day at midnight UTC
+
+concurrency: 
+  group: smoke-test-${{ github.ref }}
+  cancel-in-progress: true 
+
+env: 
+  NAME: smoke-run
+  UVICORN_HOST: 127.0.0.1
+  UVICORN_PORT: 8000
+  TEST_SUITE: ${{ inputs.test_suite || 'smoke' }}
+  BROWSER: ${{ inputs.browser || 'chromium' }}
+  ENVIRONMENT: ${{ inputs.environment || 'dev' }}
+
+jobs: 
+  setup-environment: 
+    runs-on: ubuntu-latest 
+    steps: 
+      - name: checkout code 
+        uses: actions/checkout@v5
+      
+      - name: setup environment
+        uses: ./.github/actions/setup-pytest-env
+        with:
+          python-version: '3.11'
+          requirements-file: 'finledger-qa-capstone/requirements.txt'
+          install-browsers: 'true'
+          browser: ${{ env.BROWSER }}
+      - name: start uvicorn server
+        shell: bash
+        working-directory: finledger-qa-capstone
+        run: |
+          nohup uvicorn app.main:app --host ${{ env.UVICORN_HOST }} --port ${{ env.UVICORN_PORT }} > uvicorn.log 2>&1 < /dev/null &
+          # Wait until the server is ready before moving to the next step
+          for i in {1..30}; do
+            if nc -z ${{ env.UVICORN_HOST }} ${{ env.UVICORN_PORT }}; then
+              echo "Uvicorn is ready!"
+              exit 0
+            fi
+            sleep 1
+          done
+          
+          echo "Uvicorn failed to start. Logs:"
+          cat uvicorn.log
+          exit 1
+          
+      - name: run tests - ${{ env.TEST_SUITE }} suite
+        shell: bash
+        working-directory: finledger-qa-capstone
+        run: |
+          pytest -m ${{ env.TEST_SUITE }} --browser ${{ env.BROWSER }}  --html=${{ env.TEST_SUITE }}-report.html --self-contained-html --junitxml=${{ env.TEST_SUITE }}-results.xml
+
+      - name: upload test reports 
+        if: always()
+        uses: actions/upload-artifact@v4
+        with: 
+          name: ${{ env.TEST_SUITE }}-test-report
+          path: finledger-qa-capstone/${{ env.TEST_SUITE }}-report.html
+
+      - name: publish test results summary
+        if: always()
+        shell: bash
+        working-directory: finledger-qa-capstone
+        run: |
+          python3 - << 'EOF'
+          import os, xml.etree.ElementTree as ET
+
+          suite = os.environ["TEST_SUITE"]
+          xml_path = f"{suite}-results.xml"
+          summary_file = os.environ["GITHUB_STEP_SUMMARY"]
+
+          lines = [
+              f"## 🧪 Test Summary (`{suite}`)",
+              "",
+              "| Environment | Browser | Trigger |",
+              "| :--- | :--- | :--- |",
+              f"| `{os.environ['ENVIRONMENT']}` | `{os.environ['BROWSER']}` | `${{ github.event_name }}` |",
+              ""
+          ]
+
+          if os.path.exists(xml_path):
+              root = ET.parse(xml_path).getroot()
+              ts = root if root.tag == "testsuite" else root.find("testsuite")
+              total = int(ts.attrib.get("tests", 0))
+              failures = int(ts.attrib.get("failures", 0))
+              errors = int(ts.attrib.get("errors", 0))
+              skipped = int(ts.attrib.get("skipped", 0))
+              passed = total - failures - errors - skipped
+
+              lines += [
+                  "| Total | ✅ Passed | ❌ Failed | ⏭️ Skipped |",
+                  "| :---: | :---: | :---: | :---: |",
+                  f"| {total} | {passed} | {failures + errors} | {skipped} |",
+                  ""
+              ]
+          else:
+              lines.append("⚠️ *Pytest did not produce a results XML file (check setup or collection errors).*")
+
+          with open(summary_file, "a") as f:
+              f.write("\n".join(lines) + "\n")
+          EOF
+      # - name: notify-failure:
+      #     needs: setup-environment
+      #     if: failure()
+      #     runs-on: ubuntu-latest
+      #     steps:
+      #       - name: Send failure email
